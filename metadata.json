@@ -1,0 +1,6 @@
+{
+  "name": "Sintraverse",
+  "description": "Where Words Find Their Universe — A Dark Academia literary writing studio with rich-text editor, floating dictionary, poet's rhyming companion, AI grammar & storytelling tools, and private cloud library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

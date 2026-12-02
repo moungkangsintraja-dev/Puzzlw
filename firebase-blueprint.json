@@ -1,0 +1,255 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated author profile and corpus writing goal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Author display or pen name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Google account email address."
+        },
+        "photoUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Google account avatar URI."
+        },
+        "dailyWordGoal": {
+          "type": "integer",
+          "description": "Target daily word goal (50 to 100000)."
+        },
+        "totalWordsWritten": {
+          "type": "integer",
+          "description": "Cumulative word milestone tracker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "dailyWordGoal", "totalWordsWritten", "createdAt", "updatedAt"]
+    },
+    "LiteraryDocument": {
+      "title": "LiteraryDocument",
+      "description": "Poem, manuscript, essay, journal, or literary note created in Sintraverse.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title."
+        },
+        "content": {
+          "type": "string",
+          "description": "Plain text content of the literary work."
+        },
+        "richDataJson": {
+          "type": "string",
+          "description": "Serialized RichDocumentData spans and paragraph styles."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Poems",
+            "Short Stories",
+            "Novels",
+            "Essays",
+            "Quotes",
+            "Journals",
+            "Personal Notes",
+            "Research",
+            "Unfinished Ideas"
+          ],
+          "description": "Literary category."
+        },
+        "notebookId": {
+          "type": "string",
+          "description": "Optional containing notebook document ID."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 15 thematic or organizational tags."
+        },
+        "isFavourite": {
+          "type": "boolean"
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isTrashed": {
+          "type": "boolean"
+        },
+        "wordCount": {
+          "type": "integer"
+        },
+        "characterCount": {
+          "type": "integer"
+        },
+        "fontPreference": {
+          "type": "string",
+          "description": "Preferred literary font display name for this work."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "content",
+        "category",
+        "tags",
+        "isFavourite",
+        "isPinned",
+        "isTrashed",
+        "wordCount",
+        "characterCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notebook": {
+      "title": "Notebook",
+      "description": "Folder or anthology grouping manuscripts and notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "accentColor": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "createdAt", "updatedAt"]
+    },
+    "StoryElement": {
+      "title": "StoryElement",
+      "description": "Saved Story Bible entry: plot outline, character dossier, or world lore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "elementType": {
+          "type": "string",
+          "enum": ["PLOT_OUTLINE", "CHARACTER", "WORLD_LORE"]
+        },
+        "title": { "type": "string" },
+        "genre": { "type": "string" },
+        "themes": { "type": "array" },
+        "summary": { "type": "string" },
+        "detailsJson": { "type": "string" },
+        "linkedDocumentId": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "elementType",
+        "title",
+        "themes",
+        "summary",
+        "detailsJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced reading, theme, and editor typography settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "themeMode": {
+          "type": "string",
+          "enum": ["DARK_ACADEMIA", "CLASSIC_PARCHMENT", "CLEAN_MINIMALIST"]
+        },
+        "editorFont": { "type": "string" },
+        "fontSizeSp": { "type": "integer" },
+        "lineSpacingMultiplier": { "type": "number" },
+        "paragraphSpacingDp": { "type": "integer" },
+        "pageColorMode": { "type": "string" },
+        "showSidebarOnWide": { "type": "boolean" },
+        "pageViewEnabled": { "type": "boolean" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "themeMode",
+        "editorFont",
+        "fontSizeSp",
+        "lineSpacingMultiplier",
+        "paragraphSpacingDp",
+        "pageColorMode",
+        "showSidebarOnWide",
+        "pageViewEnabled",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated author profile and daily word goal."
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/LiteraryDocument" },
+      "description": "User's private manuscripts, poems, essays, notes, and drafts."
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/Notebook" },
+      "description": "User's literary notebooks and anthologies."
+    },
+    "/users/{userId}/storyElements/{elementId}": {
+      "schema": { "$ref": "#/entities/StoryElement" },
+      "description": "User's Story Bible outlines, characters, and worlds."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Synced studio theme and typography preferences."
+    }
+  }
+}

@@ -1,0 +1,219 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 254)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 1000)) &&
+             data.dailyWordGoal is int && data.dailyWordGoal >= 50 && data.dailyWordGoal <= 100000 &&
+             data.totalWordsWritten is int && data.totalWordsWritten >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDocumentCategory(cat) {
+      return cat in [
+        'Poems',
+        'Short Stories',
+        'Novels',
+        'Essays',
+        'Quotes',
+        'Journals',
+        'Personal Notes',
+        'Research',
+        'Unfinished Ideas'
+      ];
+    }
+
+    function isValidLiteraryDocument(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 300000 &&
+             (!('richDataJson' in data) || data.richDataJson == null || (data.richDataJson is string && data.richDataJson.size() <= 500000)) &&
+             data.category is string && isValidDocumentCategory(data.category) &&
+             (!('notebookId' in data) || data.notebookId == null || (data.notebookId is string && data.notebookId.size() <= 128)) &&
+             data.tags is list && data.tags.size() <= 15 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             data.isFavourite is bool &&
+             data.isPinned is bool &&
+             data.isTrashed is bool &&
+             data.wordCount is int && data.wordCount >= 0 &&
+             data.characterCount is int && data.characterCount >= 0 &&
+             (!('fontPreference' in data) || data.fontPreference == null || (data.fontPreference is string && data.fontPreference.size() <= 60)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotebook(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 300)) &&
+             (!('accentColor' in data) || data.accentColor == null || (data.accentColor is string && data.accentColor.size() <= 30)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStoryElement(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.elementType is string && data.elementType in ['PLOT_OUTLINE', 'CHARACTER', 'WORLD_LORE'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             (!('genre' in data) || data.genre == null || (data.genre is string && data.genre.size() <= 100)) &&
+             data.themes is list && data.themes.size() <= 15 && (data.themes.size() == 0 || data.themes[0] is string) &&
+             data.summary is string && data.summary.size() <= 10000 &&
+             data.detailsJson is string && data.detailsJson.size() <= 200000 &&
+             (!('linkedDocumentId' in data) || data.linkedDocumentId == null || (data.linkedDocumentId is string && data.linkedDocumentId.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.themeMode is string && data.themeMode in ['DARK_ACADEMIA', 'CLASSIC_PARCHMENT', 'CLEAN_MINIMALIST'] &&
+             data.editorFont is string && data.editorFont.size() >= 1 && data.editorFont.size() <= 60 &&
+             data.fontSizeSp is int && data.fontSizeSp >= 12 && data.fontSizeSp <= 36 &&
+             (data.lineSpacingMultiplier is float || data.lineSpacingMultiplier is int) &&
+             data.lineSpacingMultiplier >= 1.0 && data.lineSpacingMultiplier <= 2.5 &&
+             data.paragraphSpacingDp is int && data.paragraphSpacingDp >= 0 && data.paragraphSpacingDp <= 32 &&
+             data.pageColorMode is string && data.pageColorMode.size() >= 1 && data.pageColorMode.size() <= 40 &&
+             data.showSidebarOnWide is bool &&
+             data.pageViewEnabled is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 1. User Profile (/users/{userId})
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'dailyWordGoal', 'totalWordsWritten', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'dailyWordGoal', 'totalWordsWritten', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'dailyWordGoal', 'totalWordsWritten', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Literary Documents (/users/{userId}/documents/{documentId})
+      match /documents/{documentId} {
+        allow get: if isOwner(userId) && isValidId(documentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(documentId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'category', 'tags', 'isFavourite', 'isPinned', 'isTrashed', 'wordCount', 'characterCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'richDataJson', 'category', 'notebookId', 'tags', 'isFavourite', 'isPinned', 'isTrashed', 'wordCount', 'characterCount', 'fontPreference', 'createdAt', 'updatedAt']) &&
+                         isValidLiteraryDocument(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(documentId) &&
+                         isValidLiteraryDocument(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'richDataJson', 'category', 'notebookId', 'tags', 'isFavourite', 'isPinned', 'isTrashed', 'wordCount', 'characterCount', 'fontPreference', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(documentId);
+      }
+
+      // 3. Notebooks (/users/{userId}/notebooks/{notebookId})
+      match /notebooks/{notebookId} {
+        allow get: if isOwner(userId) && isValidId(notebookId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(notebookId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'description', 'accentColor', 'createdAt', 'updatedAt']) &&
+                         isValidNotebook(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(notebookId) &&
+                         isValidNotebook(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'accentColor', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(notebookId);
+      }
+
+      // 4. Story Bible Elements (/users/{userId}/storyElements/{elementId})
+      match /storyElements/{elementId} {
+        allow get: if isOwner(userId) && isValidId(elementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(elementId) &&
+                         incoming().keys().hasAll(['userId', 'elementType', 'title', 'themes', 'summary', 'detailsJson', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'elementType', 'title', 'genre', 'themes', 'summary', 'detailsJson', 'linkedDocumentId', 'createdAt', 'updatedAt']) &&
+                         isValidStoryElement(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(elementId) &&
+                         isValidStoryElement(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['elementType', 'title', 'genre', 'themes', 'summary', 'detailsJson', 'linkedDocumentId', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(elementId);
+      }
+
+      // 5. Preferences (/users/{userId}/preferences/{prefId})
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         incoming().keys().hasAll(['userId', 'themeMode', 'editorFont', 'fontSizeSp', 'lineSpacingMultiplier', 'paragraphSpacingDp', 'pageColorMode', 'showSidebarOnWide', 'pageViewEnabled', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'themeMode', 'editorFont', 'fontSizeSp', 'lineSpacingMultiplier', 'paragraphSpacingDp', 'pageColorMode', 'showSidebarOnWide', 'pageViewEnabled', 'updatedAt']) &&
+                         isValidUserPreferences(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         isValidUserPreferences(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['themeMode', 'editorFont', 'fontSizeSp', 'lineSpacingMultiplier', 'paragraphSpacingDp', 'pageColorMode', 'showSidebarOnWide', 'pageViewEnabled', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(prefId);
+      }
+    }
+  }
+}
